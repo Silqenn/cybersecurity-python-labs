@@ -1,10 +1,11 @@
-﻿"""Завдання 1: комплексний аналізатор надійності паролів."""
+"""Завдання 1: комплексний аналізатор надійності паролів."""
 
 import os
 import random
 import string
 import sys
 
+# Додаємо корінь проєкту, щоб спрацював імпорт shared.student.
 sys.path.append(
     os.path.abspath(os.path.join(os.path.dirname(__file__), "../../"))
 )
@@ -30,11 +31,13 @@ criteria = {
     "require_upper": True,
     "require_special": True,
 }
+# Множина (set): пошук "x in set" працює за O(1).
 forbidden_passwords = {"pass", "root", "user", "1234", "admin123", "password"}
 
 
 def add_duplicates(password_list):
     """Додати в кінець списку дублікати 3 випадкових паролів."""
+    # sample вибирає 3 різні індекси (на відміну від randint).
     indexes = random.sample(range(len(password_list)), 3)
     for index in indexes:
         password_list.append(password_list[index])
@@ -43,7 +46,7 @@ def add_duplicates(password_list):
 
 def evaluate_password(password, password_list):
     """Оцінити надійність пароля за алгоритмом із завдання."""
-    # Заборонений: у списку заборонених або закороткий.
+    # Заборонений: у чорному списку або закороткий.
     if password in forbidden_passwords:
         return "Заборонений"
     if len(password) < criteria["min_length"]:
@@ -54,22 +57,18 @@ def evaluate_password(password, password_list):
     has_special = any(char in string.punctuation for char in password)
     has_lower = any(char.islower() for char in password)
 
-    # Всі критерії безпеки: довжина, цифра, велика літера, спецсимвол.
-    all_criteria = has_digit and has_upper and has_special
-
-    if all_criteria:
-        # Дуже сильний: довгий та унікальний у всьому списку.
+    if has_digit and has_upper and has_special:
         is_long = len(password) >= criteria["min_length"] + 4
+        # Дублікати не унікальні, тому "Дуже сильними" не будуть.
         is_unique = password_list.count(password) == 1
         if is_long and is_unique:
             return "Дуже сильний"
         return "Сильний"
 
-    # Середній: відповідає довжині та деяким критеріям з різних груп.
+    # Відповідає довжині, але не всім критеріям.
     if has_digit or has_upper or has_special:
         return "Середній"
 
-    # Слабкий: виконує хоча б один критерій безпеки.
     if has_lower:
         return "Слабкий"
 

@@ -1,8 +1,9 @@
-﻿"""Завдання 2: багаторівнева система контролю доступу."""
+"""Завдання 2: багаторівнева система контролю доступу."""
 
 import os
 import sys
 
+# Додаємо корінь проєкту, щоб спрацював імпорт shared.student.
 sys.path.append(
     os.path.abspath(os.path.join(os.path.dirname(__file__), "../../"))
 )
@@ -10,6 +11,7 @@ sys.path.append(
 from shared.student import STUDENT_NAME, VARIANT_NUMBER
 
 # Вхідні дані варіанту 4.
+# Словник словників: доступ за логіном за O(1).
 users = {
     "ciso_office": {
         "role": "ciso",
@@ -54,7 +56,9 @@ resources = [
     ("api_documentation", 2),
     ("guest_portal", 1),
 ]
+# Кортеж (tuple): рівні безпеки - константа, змінювати не можна.
 security_levels = ("Guest", "Employee", "Privileged", "Executive")
+# Множина (set): потрібна лише перевірка "чи є користувач у списку".
 blocked_users = {"legacy_sys", "malicious_user", "expired_guest"}
 
 
@@ -64,12 +68,14 @@ def print_resources():
     print("РЕСУРСИ СИСТЕМИ")
     print("=" * 70)
     for name, level in resources:
+        # Рівні нумеруються з 1, індекси кортежу - з 0.
         print(f"{name:<28}{security_levels[level - 1]}")
     print("-" * 70)
 
 
 def check_access(username, resource_level):
     """Перевірити доступ користувача до ресурсу заданого рівня."""
+    # Порядок перевірок важливий: від найгіршого випадку до дозволу.
     if username not in users:
         return "DENY", "User not found"
     if username in blocked_users:
@@ -87,6 +93,7 @@ def print_access_results():
     print("=" * 70)
     print("ПЕРЕВІРКА ДОСТУПУ")
     print("=" * 70)
+    # Вкладений цикл: 5 користувачів x 10 ресурсів = 50 перевірок.
     for username in users:
         for resource_name, resource_level in resources:
             decision, reason = check_access(username, resource_level)

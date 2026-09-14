@@ -1,4 +1,4 @@
-﻿"""Завдання 3: хешування, CSV-база та JSON-логування з винятками."""
+"""Завдання 3: хешування, CSV-база та JSON-логування з винятками."""
 
 import csv
 import hashlib
@@ -7,6 +7,7 @@ import os
 import sys
 import time
 
+# Додаємо корінь проєкту, щоб спрацював імпорт shared.student.
 sys.path.append(
     os.path.abspath(os.path.join(os.path.dirname(__file__), "../../"))
 )
@@ -16,13 +17,15 @@ from shared.student import STUDENT_NAME, VARIANT_NUMBER
 # Параметри варіанту 4: алгоритм sha512, мінімальна довжина пароля 14.
 MIN_PASSWORD_LENGTH = 14
 
-# Персональна сіль: варіант, доповнений зліва нулями до 5 символів.
+# Персональна сіль: zfill доповнює нулями зліва, 4 -> "00004".
 SALT = str(VARIANT_NUMBER).zfill(5)
 
 DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
 USERS_FILE = os.path.join(DATA_DIR, "users.csv")
 LOG_FILE = os.path.join(DATA_DIR, "log.json")
 
+# Кортеж із 10 користувачів. Усі паролі довші за 14 символів,
+# інакше generate_hash викине ValidationError.
 users_to_register = (
     ("admin_user", "Adm1n@Password2023"),
     ("ciso_office", "Execut1ve@Secure24"),
@@ -51,6 +54,7 @@ def generate_hash(password: str, salt: str = "00000") -> str:
         raise ValidationError(
             f"Пароль коротший за {MIN_PASSWORD_LENGTH} символів"
         )
+    # Склеюємо пароль із сіллю, переводимо в байти, хешуємо.
     return hashlib.sha512((password + salt).encode("utf-8")).hexdigest()
 
 
@@ -65,7 +69,9 @@ def create_users(users_list):
     for username, password in users_list:
         created.append(create_user(username, password))
 
+    # exist_ok=True - тека data створюється автоматично.
     os.makedirs(DATA_DIR, exist_ok=True)
+    # newline="" обов'язкове для csv на Windows.
     with open(USERS_FILE, "w", newline="", encoding="utf-8") as file:
         writer = csv.writer(file)
         writer.writerows(created)
@@ -83,13 +89,19 @@ def read_users():
     print(f"{'Логін':<18}{'Хеш пароля':<50}")
     print("-" * 70)
     for username, password_hash in database:
+        # Повний хеш sha512 має 128 символів, показуємо частину.
         print(f"{username:<18}{password_hash[:48]}...")
     print("-" * 70)
     return database
 
 
 def log_event(func):
-    """Декоратор: записати спробу входу у файл log.json."""
+    """Декоратор: записати спробу входу у файл log.json.
+
+    Логування винесене з login(), щоб функція входу займалася
+    тільки входом. Щоб логувати іншу функцію - досить дописати
+    над нею @log_event.
+    """
 
     def wrapper(*args, **kwargs):
         username = args[0] if args else ""
@@ -98,6 +110,7 @@ def log_event(func):
             status = "success" if result else "failure"
         except (ValueError, ValidationError):
             write_log(username, "failure")
+            # raise - кидаємо виняток далі, щоб його зловив main.
             raise
         write_log(username, status)
         return result
@@ -116,6 +129,7 @@ def write_log(username, result):
         "kwargs": {},
     }
 
+    # Спочатку читаємо старі записи, бо json.dump перезаписує файл.
     events = []
     if os.path.exists(LOG_FILE):
         with open(LOG_FILE, encoding="utf-8") as file:
@@ -135,6 +149,7 @@ def login(username: str, password: str) -> bool:
 
     for db_username, db_hash in users_db:
         if db_username == username:
+            # Порівнюємо хеш з хешем - пароль із бази не дістати.
             return generate_hash(password, SALT) == db_hash
     return False
 
@@ -149,6 +164,7 @@ def main():
     print(f"Варіант: {VARIANT_NUMBER} | Алгоритм: sha512 | Сіль: {SALT}")
     print("=" * 70)
 
+    # Ловимо конкретні винятки, а не загальний except Exception.
     try:
         created = create_users(users_to_register)
         print(f"Зареєстровано користувачів: {len(created)}\n")
