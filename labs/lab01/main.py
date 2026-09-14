@@ -1,13 +1,5 @@
 """Головний файл для демонстрації роботи лабораторної №1."""
 
-import os
-import sys
-
-# Додаємо корінь проєкту, щоб спрацювали імпорти нижче.
-sys.path.append(
-    os.path.abspath(os.path.join(os.path.dirname(__file__), "../../"))
-)
-
 from labs.lab01 import task1, task2, task3
 from shared.student import (
     GROUP_NAME,
