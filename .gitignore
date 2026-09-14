@@ -1,0 +1,23 @@
+# Віртуальне середовище
+.venv/
+venv/
+env/
+
+# Кеш Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Кеш та звіти Ruff
+.ruff_cache/
+
+# Дані, що створюються динамічно (можуть містити хеші паролів)
+labs/*/data/*.csv
+labs/*/data/*.json
+
+# Файли IDE та системні
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+desktop.ini
