@@ -2,7 +2,6 @@
 
 STUDENT_NAME = "Одинчак Денис Тарасович"
 
-# TODO: замінити на реальний номер групи із заліковки.
-GROUP_NAME = "КБ-11"
+GROUP_NAME = "КБ-206"
 
 VARIANT_NUMBER = 4
