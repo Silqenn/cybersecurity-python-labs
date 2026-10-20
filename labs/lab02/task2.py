@@ -41,6 +41,8 @@ class BruteforceAlert:
     target_users: list[str]
     first_seen: str
     last_seen: str
+    # Успішні входи з цієї IP після першої невдалої спроби
+    compromised_users: list[str]
 
 
 def parse_time(line: str, year: int) -> datetime | None:
@@ -95,9 +97,10 @@ def analyze(
     events: list[AuthEvent], threshold: int, window_min: int
 ) -> list[BruteforceAlert]:
     failures: defaultdict[str, list[AuthEvent]] = defaultdict(list)
+    accepted: defaultdict[str, list[AuthEvent]] = defaultdict(list)
     for event in events:
-        if event.status == "Failed":
-            failures[event.ip].append(event)
+        group = failures if event.status == "Failed" else accepted
+        group[event.ip].append(event)
 
     window = timedelta(minutes=window_min)
     alerts = []
@@ -105,6 +108,8 @@ def analyze(
         times = [event.timestamp for event in ip_events]
         peak = max_failures_in_window(times, window)
         if peak > threshold:
+            # Вхід після серії невдач: пароль, імовірно, підібрали
+            compromised = {e.user for e in accepted[ip] if e.timestamp > min(times)}
             alerts.append(
                 BruteforceAlert(
                     ip=ip,
@@ -113,6 +118,7 @@ def analyze(
                     target_users=sorted({e.user for e in ip_events}),
                     first_seen=min(times).strftime(TIME_FORMAT),
                     last_seen=max(times).strftime(TIME_FORMAT),
+                    compromised_users=sorted(compromised),
                 )
             )
     alerts.sort(key=lambda alert: alert.total_failures, reverse=True)
@@ -173,6 +179,12 @@ def run_analysis(
             window_min,
             ", ".join(alert.target_users),
         )
+        if alert.compromised_users:
+            logger.critical(
+                "Successful login after bruteforce! IP: %s | User: %s",
+                alert.ip,
+                ", ".join(alert.compromised_users),
+            )
     if not alerts:
         print("Атак підбору пароля не виявлено.")
 

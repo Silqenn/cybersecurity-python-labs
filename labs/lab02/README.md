@@ -26,12 +26,16 @@ labs/lab02/
         └── auth.log   # вхідний журнал SSH
 ```
 
-Вхідний файл: `data/data_v04/auth.log`. Підтримуються два формати рядків:
+Вхідний файл: `data/data_v04/auth.log` з архіву `lab2_data.zip` (20 рядків).
+Формат рядка (класичний syslog):
 
 ```
-2026-09-27T01:12:03.512331+00:00 web01 sshd[20314]: Failed password for root from 198.51.100.44 port 51872 ssh2
-Sep 27 01:12:03 web01 sshd[20314]: Accepted password for alice from 10.0.0.21 port 40122 ssh2
+Sep 27 14:00:00 server01 sshd[2750]: Failed password for admin from 203.0.113.77 port 53000 ssh2
+Sep 27 14:05:00 server01 sshd[1708]: Accepted password for admin from 203.0.113.77 port 53100 ssh2
 ```
+
+Також підтримується формат з ISO-часом (`2026-09-27T14:00:00+00:00 ...`).
+У syslog немає року, тому рік береться з дати зміни файлу.
 
 Враховуються лише події `Failed password` та `Accepted password`
 (у тому числі `for invalid user`), інші рядки журналу пропускаються.
@@ -50,7 +54,7 @@ python -m labs.lab02.main demo
 
 ```powershell
 python -m labs.lab02.main analyze --auth-log labs/lab02/data/data_v04/auth.log
-python -m labs.lab02.main analyze --auth-log labs/lab02/data/data_v04/auth.log --threshold 10 --window-min 5 --output-json labs/lab02/data/blocklist_ips.json
+python -m labs.lab02.main analyze --auth-log labs/lab02/data/data_v04/auth.log --threshold 5 --window-min 5 --output-json labs/lab02/data/blocklist_ips.json
 ```
 
 ## Параметри CLI (`analyze`)
@@ -65,6 +69,15 @@ python -m labs.lab02.main analyze --auth-log labs/lab02/data/data_v04/auth.log -
 Алгоритм: невдалі спроби групуються за IP (`defaultdict`), для кожної IP
 ковзним вікном шукається найбільша кількість спроб за `--window-min` хвилин.
 Якщо вона більша за `--threshold`, IP потрапляє до списку блокування.
+Якщо з такої IP після невдалих спроб був успішний вхід (`Accepted password`),
+утиліта додатково повідомляє про ймовірно зламаний обліковий запис (CRITICAL).
+
+Результат на даних варіанта (`--threshold 5 --window-min 5`):
+
+```
+[ERROR] Bruteforce Detected! IP: 203.0.113.77    | Total Failures: 7 | Peak: 7 in 5 min | Target Users: admin
+[CRITICAL] Successful login after bruteforce! IP: 203.0.113.77 | User: admin
+```
 
 ## Поведінка при помилках
 
