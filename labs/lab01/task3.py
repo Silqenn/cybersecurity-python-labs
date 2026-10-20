@@ -8,9 +8,7 @@ import sys
 import time
 
 # Додаємо корінь проєкту, щоб спрацював імпорт shared.student.
-sys.path.append(
-    os.path.abspath(os.path.join(os.path.dirname(__file__), "../../"))
-)
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "../../")))
 
 from shared.student import STUDENT_NAME, VARIANT_NUMBER
 
@@ -51,9 +49,7 @@ def generate_hash(password: str, salt: str = "00000") -> str:
     if not password or not salt:
         raise ValueError("Пароль або сіль не можуть бути порожніми")
     if len(password) < MIN_PASSWORD_LENGTH:
-        raise ValidationError(
-            f"Пароль коротший за {MIN_PASSWORD_LENGTH} символів"
-        )
+        raise ValidationError(f"Пароль коротший за {MIN_PASSWORD_LENGTH} символів")
     # Склеюємо пароль із сіллю, переводимо в байти, хешуємо.
     return hashlib.sha512((password + salt).encode("utf-8")).hexdigest()
 

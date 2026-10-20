@@ -4,9 +4,7 @@ import os
 import sys
 
 # Додаємо корінь проєкту, щоб спрацював імпорт shared.student.
-sys.path.append(
-    os.path.abspath(os.path.join(os.path.dirname(__file__), "../../"))
-)
+sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "../../")))
 
 from shared.student import STUDENT_NAME, VARIANT_NUMBER
 
