@@ -8,14 +8,17 @@ __pycache__/
 *.py[cod]
 *$py.class
 
-# Кеш та звіти Ruff
+# Кеш та звіти Ruff і pytest
 .ruff_cache/
+.pytest_cache/
 
 # Дані, що створюються динамічно (можуть містити хеші паролів)
 labs/*/data/*.csv
 labs/*/data/*.json
 # ...крім навчальних початкових даних ЛР3 — за ними відтворюється база
 !labs/lab03/data/seed.json
+# ...і синтетичної відповіді NVD ЛР4 (потрібна тестам)
+!labs/lab04/data/nvd_sample.json
 
 # Робочий файл SQLite ЛР3 створюється програмою
 labs/lab03/data/*.sqlite3
